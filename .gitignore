@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment variables
+.env
+**/.env
+!.env.example
+
+# Database files
+*.db
+*.db-wal
+*.db-shm
+**/db/*.db
+**/db/*.db-wal
+**/db/*.db-shm
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+backend/db/*.db-shm
+backend/db/*.db-wal
+
+# Generated invoices and local secrets
+backend/public/invoices/*.pdf
+.env.*
+!.env.example

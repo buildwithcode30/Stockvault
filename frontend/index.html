@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>StockVault — Warehouse Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<div class="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">SV</span>
+      <div class="brand-text">
+        <span class="brand-name">StockVault</span>
+        <span class="brand-sub">Pune, Maharashtra</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-item active" data-view="dashboard">
+        <span class="nav-idx">01</span> Dashboard
+      </button>
+      <button class="nav-item" data-view="inventory">
+        <span class="nav-idx">02</span> Inventory
+      </button>
+      <button class="nav-item" data-view="sales">
+        <span class="nav-idx">03</span> Record Sale
+      </button>
+      <button class="nav-item" data-view="purchases"><span class="nav-idx">04</span> Purchases</button>
+      <button class="nav-item" data-view="suppliers"><span class="nav-idx">05</span> Suppliers</button>
+      <button class="nav-item" data-view="customers">
+        <span class="nav-idx">06</span> Customers & Bills
+      </button>
+      <button class="nav-item" data-view="payments"><span class="nav-idx">07</span> Payments</button>
+      <button class="nav-item" data-view="reports"><span class="nav-idx">08</span> Reports</button>
+      <button class="nav-item" data-view="barcodes"><span class="nav-idx">09</span> Barcode Center</button>
+      <button class="nav-item" data-view="notifications">
+        <span class="nav-idx">10</span> Notifications
+        <span class="nav-badge" id="navNotifBadge" hidden>0</span>
+      </button>
+      <button class="nav-item ai-nav" data-view="ai">
+        <span class="nav-idx">11</span> AI Assistant
+        <span class="ai-dot" title="AI assistant"></span>
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="tag-swatch">
+        <span class="hole"></span>
+        <div class="tag-text">
+          <strong>Reorder rule</strong>
+          <span>Alert fires at qty ≤ 5</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- ===================== DASHBOARD ===================== -->
+    <section class="view" id="view-dashboard">
+      <header class="view-header">
+        <div>
+          <h1>Warehouse overview</h1>
+          <p class="muted">Where your stock stands right now.</p>
+        </div>
+        <button class="btn btn-ghost" id="refreshDashboard">Refresh</button>
+      </header>
+
+      <div class="stat-grid" id="statGrid">
+        <!-- filled by JS -->
+      </div>
+
+      <div class="panel analytics-panel"><div class="panel-head"><h2>7-day sales & profit</h2><span class="muted small">live analytics</span></div><div id="salesTrendChart" class="trend-chart"></div></div>
+
+      <div class="split-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Bin cards needing reorder</h2>
+            <span class="muted small">quantity ≤ reorder level</span>
+          </div>
+          <div id="lowStockList" class="bin-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Top movers</h2>
+            <span class="muted small">by units sold, all time</span>
+          </div>
+          <div id="topSellingList" class="mover-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== INVENTORY ===================== -->
+    <section class="view hidden" id="view-inventory">
+      <header class="view-header">
+        <div>
+          <h1>Inventory</h1>
+          <p class="muted">Add stock, correct counts, update pricing.</p>
+        </div>
+        <button class="btn btn-primary" id="openAddItem">+ Add item</button>
+      </header>
+
+      <div class="toolbar">
+        <input type="search" id="searchInput" placeholder="Search by name, SKU or barcode…" />
+        <select id="categoryFilter"><option value="">All categories</option></select>
+        <label class="check">
+          <input type="checkbox" id="lowStockOnly" />
+          Low stock only
+        </label>
+      </div>
+
+      <div class="table-wrap">
+        <table class="ledger">
+          <thead>
+            <tr>
+              <th>Image</th>
+              <th>SKU / Barcode</th>
+              <th>Item</th>
+              <th>Category</th>
+              <th>Bin</th>
+              <th class="num">Cost</th>
+              <th class="num">Price</th>
+              <th class="num">Qty</th>
+              <th>Status</th>
+              <th class="num">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================== SALES ===================== -->
+    <section class="view hidden" id="view-sales">
+      <header class="view-header">
+        <div>
+          <h1>Record a sale</h1>
+          <p class="muted">Deducts stock automatically and checks reorder levels.</p>
+        </div>
+      </header>
+
+      <div class="split-grid sale-grid">
+        <div class="panel">
+          <div class="panel-head"><h2>Add items to sale</h2></div>
+          <div class="form-row">
+            <div class="barcode-entry"><input id="barcodeScanInput" placeholder="Scan/type barcode and press Enter" /><button class="btn btn-ghost" id="barcodeAddBtn" type="button">Add by barcode</button></div><select id="saleItemSelect"></select>
+            <input type="number" id="saleItemQty" min="1" value="1" />
+            <button class="btn btn-secondary" id="addSaleLine">Add</button>
+          </div>
+          <div class="table-wrap">
+            <table class="ledger" id="saleLinesTable">
+              <thead>
+                <tr><th>Item</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Line total</th><th></th></tr>
+              </thead>
+              <tbody id="saleLinesBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Checkout</h2></div>
+          <div class="field">
+            <label for="existingCustomer">Existing customer</label>
+            <select id="existingCustomer"><option value="">New / walk-in customer</option></select>
+          </div>
+          <div class="field"><label for="customerName">Customer name</label><input type="text" id="customerName" placeholder="Walk-in Customer" /></div>
+          <div class="field-grid two compact">
+            <div class="field"><label for="customerPhone">Phone</label><input type="text" id="customerPhone" /></div>
+            <div class="field"><label for="customerEmail">Email</label><input type="email" id="customerEmail" /></div>
+          </div>
+          <div class="field"><label for="customerAddress">Address</label><input type="text" id="customerAddress" /></div>
+          <div class="field-grid two compact">
+            <div class="field"><label for="customerGst">GST number</label><input type="text" id="customerGst" /></div>
+            <div class="field"><label for="paymentMethod">Payment</label><select id="paymentMethod"><option>Cash</option><option>UPI</option><option>Card</option><option>Bank Transfer</option><option>Credit</option></select></div>
+          </div>
+          <div class="field-grid two compact">
+            <div class="field"><label for="saleDueDate">Payment due date</label><input type="date" id="saleDueDate" /></div><div class="field"><label for="saleDiscount">Discount (₹)</label><input type="number" id="saleDiscount" min="0" step="0.01" value="0" /></div>
+            <div class="field"><label for="saleTax">GST (%)</label><input type="number" id="saleTax" min="0" step="0.01" value="0" /></div>
+          </div>
+          <div class="field-grid two compact">
+            <div class="field"><label for="amountPaid">Amount paid now (₹)</label><input type="number" id="amountPaid" min="0" step="0.01" placeholder="Leave blank for full payment" /></div>
+            <div class="field"><label>Balance left</label><div class="readout" id="balanceLeft">₹0.00</div></div>
+          </div>
+          <label class="check"><input type="checkbox" id="saveCustomer" checked /> Save/update customer details</label>
+          <div class="checkout-total">
+            <span>Total</span>
+            <strong id="saleTotal">₹0.00</strong>
+          </div>
+          <button class="btn btn-primary btn-block" id="completeSaleBtn">Complete sale</button>
+          <p class="hint" id="saleMsg"></p>
+        </div>
+      </div>
+      <div class="panel section-gap">
+        <div class="panel-head"><h2>Recent bills</h2><button class="btn btn-ghost btn-sm" id="refreshBills">Refresh</button></div>
+        <div class="table-wrap"><table class="ledger"><thead><tr><th>Invoice</th><th>Customer</th><th>Date</th><th>Payment</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Left</th><th>Status</th><th class="num">Action</th></tr></thead><tbody id="recentBillsBody"></tbody></table></div>
+      </div>
+    </section>
+
+
+    <!-- PURCHASES -->
+    <section class="view hidden" id="view-purchases">
+      <header class="view-header"><div><h1>Purchases</h1><p class="muted">Receive supplier stock and automatically update inventory.</p></div><button class="btn btn-primary" id="newPurchaseBtn">+ New purchase</button></header>
+      <div class="panel" id="purchaseFormPanel" hidden><div class="panel-head"><h2>New purchase entry</h2></div>
+        <div class="field-grid three"><div class="field"><label>Supplier</label><select id="purchaseSupplier"></select></div><div class="field"><label>Supplier invoice</label><input id="purchaseInvoice" placeholder="INV-2026-001"></div><div class="field"><label>Purchase date</label><input type="date" id="purchaseDate"></div></div>
+        <div class="form-row"><select id="purchaseItem"></select><input type="number" id="purchaseQty" min="1" value="1" placeholder="Qty"><input type="number" id="purchaseCost" min="0" step=".01" placeholder="Cost"><button class="btn btn-secondary" id="addPurchaseLine">Add item</button></div>
+        <div class="table-wrap"><table class="ledger"><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Cost</th><th class="num">Total</th><th></th></tr></thead><tbody id="purchaseLinesBody"></tbody></table></div>
+        <div class="field-grid three compact"><div class="field"><label>GST %</label><input type="number" id="purchaseTax" value="18"></div><div class="field"><label>Paid now</label><input type="number" id="purchasePaid" value="0"></div><div class="field"><label>Payment method</label><select id="purchaseMethod"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Credit</option></select></div></div>
+        <button class="btn btn-primary" id="savePurchase">Receive stock</button> <button class="btn btn-ghost" id="cancelPurchase">Cancel</button><p class="hint" id="purchaseMsg"></p>
+      </div>
+      <div class="table-wrap section-gap"><table class="ledger"><thead><tr><th>ID</th><th>Supplier</th><th>Invoice</th><th>Date</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Due</th><th>Status</th></tr></thead><tbody id="purchasesBody"></tbody></table></div>
+    </section>
+
+    <!-- PAYMENTS -->
+    <section class="view hidden" id="view-payments"><header class="view-header"><div><h1>Payments</h1><p class="muted">Customer receivables and supplier payables.</p></div></header>
+      <div class="stat-grid" id="paymentSummary"></div>
+      <div class="split-grid"><div class="panel"><div class="panel-head"><h2>Customer dues</h2></div><div id="customerDues"></div></div><div class="panel"><div class="panel-head"><h2>Supplier dues</h2></div><div id="supplierDues"></div></div></div>
+      <div class="panel section-gap"><div class="panel-head"><h2>Payment history</h2></div><div class="table-wrap"><table class="ledger"><thead><tr><th>Date</th><th>Type</th><th>Party</th><th>Reference</th><th>Method</th><th class="num">Amount</th></tr></thead><tbody id="paymentsBody"></tbody></table></div></div>
+    </section>
+
+    <!-- REPORTS -->
+    <section class="view hidden" id="view-reports"><header class="view-header"><div><h1>Reports</h1><p class="muted">Sales, purchase, profit, GST and inventory summaries.</p></div><div><button class="btn btn-ghost" id="printReport">Print / PDF</button> <button class="btn btn-secondary" id="exportReportCsv">Export CSV</button></div></header>
+      <div class="toolbar"><input type="date" id="reportFrom"><input type="date" id="reportTo"><button class="btn btn-primary" id="runReport">Run report</button></div><div id="reportContent"></div>
+    </section>
+
+    <!-- BARCODES -->
+    <section class="view hidden" id="view-barcodes"><header class="view-header"><div><h1>Barcode Center</h1><p class="muted">Search, scan, preview and print product labels.</p></div><button class="btn btn-primary" id="printSelectedLabels">Print selected</button></header>
+      <div class="toolbar"><input type="search" id="barcodeCenterSearch" placeholder="Search product, SKU or barcode…"><button class="btn btn-secondary" id="barcodeCenterFind">Search</button></div>
+      <div class="barcode-grid" id="barcodeGrid"></div>
+    </section>
+
+    <!-- ===================== SUPPLIERS ===================== -->
+    <section class="view hidden" id="view-suppliers">
+      <header class="view-header"><div><h1>Suppliers</h1><p class="muted">Maintain supplier contacts linked to inventory.</p></div><button class="btn btn-primary" id="openAddSupplier">+ Add supplier</button></header>
+      <div class="table-wrap"><table class="ledger"><thead><tr><th>Supplier</th><th>Contact</th><th>Phone</th><th>Email</th><th>GST</th><th class="num">Items</th><th class="num">Actions</th></tr></thead><tbody id="suppliersBody"></tbody></table></div>
+    </section>
+
+    <!-- ===================== CUSTOMERS ===================== -->
+    <section class="view hidden" id="view-customers">
+      <header class="view-header"><div><h1>Customers & bills</h1><p class="muted">Customer profiles and complete purchase history.</p></div><button class="btn btn-primary" id="openAddCustomer">+ Add customer</button></header>
+      <div class="toolbar">
+        <input type="search" id="customerSearch" placeholder="Search name, phone, email or GST…" />
+        <select id="customerPaymentFilter" title="Filter by payment status"><option value="all">All payment statuses</option><option value="due">Payment due</option><option value="paid">Fully paid</option><option value="no_bills">No bills</option></select>
+        <select id="customerAmountFilter" title="Filter by total billed amount">
+          <option value="all">All bill amounts</option>
+          <option value="under_5000">Below ₹5,000</option>
+          <option value="5000_10000">₹5,000 – ₹10,000</option>
+          <option value="10000_25000">₹10,000 – ₹25,000</option>
+          <option value="25000_50000">₹25,000 – ₹50,000</option>
+          <option value="50000_100000">₹50,000 – ₹1,00,000</option>
+          <option value="above_100000">Above ₹1,00,000</option>
+        </select>
+      </div>
+      <div class="table-wrap"><table class="ledger"><thead><tr><th>Customer</th><th>Phone</th><th>Email</th><th class="num">Bills</th><th class="num">Billed</th><th class="num">Paid</th><th class="num">Left</th><th>Last purchase</th><th class="num">Action</th></tr></thead><tbody id="customersBody"></tbody></table></div>
+    </section>
+
+    <!-- ===================== NOTIFICATIONS ===================== -->
+    <section class="view hidden" id="view-notifications">
+      <header class="view-header">
+        <div>
+          <h1>Notifications</h1>
+          <p class="muted">Low-stock and out-of-stock alerts.</p>
+        </div>
+        <button class="btn btn-ghost" id="markAllRead">Mark all read</button>
+      </header>
+      <div id="notificationsList" class="notif-list"></div>
+    </section>
+
+    <!-- ===================== AI ASSISTANT ===================== -->
+    <section class="view hidden" id="view-ai">
+      <header class="view-header">
+        <div>
+          <h1>StockVault AI Assistant</h1>
+          <p class="muted">Ask questions about inventory, sales, profit, customers, suppliers and payments.</p>
+        </div>
+        <div class="ai-status" id="aiStatus"><span class="ai-status-dot"></span><span>Checking AI…</span></div>
+      </header>
+
+      <div class="ai-layout">
+        <aside class="panel ai-side-panel">
+          <div class="panel-head"><h2>Quick questions</h2></div>
+          <button class="ai-prompt" data-ai-prompt="Show me the products that need reordering right now.">Low-stock products</button>
+          <button class="ai-prompt" data-ai-prompt="Summarize today's sales and profit.">Today's sales & profit</button>
+          <button class="ai-prompt" data-ai-prompt="What are the top-selling products?">Top-selling products</button>
+          <button class="ai-prompt" data-ai-prompt="How much customer payment is outstanding and how much do we owe suppliers?">Pending payments</button>
+          <button class="ai-prompt" data-ai-prompt="Give me a warehouse health summary and what needs attention first.">Warehouse health</button>
+          <div class="ai-help">
+            <strong>Example</strong>
+            <p>“Find #8 wood screws and tell me their stock, price and supplier.”</p>
+          </div>
+        </aside>
+
+        <div class="panel ai-chat-panel">
+          <div class="ai-chat-head">
+            <div><strong>Warehouse Copilot</strong><span id="aiModeLabel">Database-aware assistant</span></div>
+            <button class="btn btn-ghost btn-sm" id="clearAiChat">Clear chat</button>
+          </div>
+          <div class="ai-messages" id="aiMessages">
+            <div class="ai-message assistant"><div class="ai-avatar">AI</div><div class="ai-bubble">Hi! I can read the StockVault warehouse data and help with stock, sales, profit, suppliers, customer dues and product searches. What would you like to know?</div></div>
+          </div>
+          <div class="ai-composer">
+            <textarea id="aiInput" rows="2" maxlength="2000" placeholder="Ask StockVault AI…"></textarea>
+            <button class="btn btn-primary" id="sendAiMessage">Send</button>
+          </div>
+          <p class="ai-disclaimer" id="aiDisclaimer">AI answers are read-only and should be verified before business decisions.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ===================== ADD / EDIT ITEM MODAL ===================== -->
+<div class="modal-backdrop hidden" id="itemModalBackdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="itemModalTitle">Add item</h2>
+      <button class="modal-close" id="closeItemModal">&times;</button>
+    </div>
+    <form id="itemForm">
+      <input type="hidden" id="itemId" />
+      <div class="field-grid">
+        <div class="field">
+          <label for="f_sku">SKU</label>
+          <input type="text" id="f_sku" required />
+        </div>
+        <div class="field"><label for="f_barcode">Barcode</label><input type="text" id="f_barcode" placeholder="Defaults to SKU" /></div>
+        <div class="field">
+          <label for="f_name">Item name</label>
+          <input type="text" id="f_name" required />
+        </div>
+        <div class="field">
+          <label for="f_category">Category</label>
+          <select id="f_category"></select>
+        </div>
+        <div class="field">
+          <label for="f_supplier">Supplier</label>
+          <select id="f_supplier"></select>
+        </div>
+        <div class="field">
+          <label for="f_unit">Unit</label>
+          <input type="text" id="f_unit" value="pcs" />
+        </div>
+        <div class="field">
+          <label for="f_bin">Bin location</label>
+          <input type="text" id="f_bin" placeholder="e.g. A1-01" />
+        </div>
+        <div class="field">
+          <label for="f_cost">Cost price (₹)</label>
+          <input type="number" id="f_cost" min="0" step="0.01" value="0" />
+        </div>
+        <div class="field">
+          <label for="f_price">Selling price (₹)</label>
+          <input type="number" id="f_price" min="0" step="0.01" value="0" />
+        </div>
+        <div class="field">
+          <label for="f_qty">Quantity in stock</label>
+          <input type="number" id="f_qty" min="0" value="0" />
+        </div>
+        <div class="field">
+          <label for="f_reorder">Reorder level (alert threshold)</label>
+          <input type="number" id="f_reorder" min="0" value="5" />
+        </div>
+      </div>
+      <div class="field-grid"><div class="field"><label for="f_hsn">HSN code</label><input type="text" id="f_hsn" /></div><div class="field"><label for="f_gst">Default GST (%)</label><input type="number" id="f_gst" min="0" step="0.01" value="0" /></div></div><div class="field"><label for="f_image">Product image</label><input type="file" id="f_image" accept="image/*" /><input type="hidden" id="f_image_data" /><img id="imagePreview" class="product-preview hidden" alt="Preview" /></div>
+      <div class="field">
+        <label for="f_desc">Description</label>
+        <input type="text" id="f_desc" placeholder="Optional notes" />
+      </div>
+      <p class="hint" id="itemFormMsg"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelItemForm">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save item</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===================== STOCK ADJUST MODAL ===================== -->
+<div class="modal-backdrop hidden" id="stockModalBackdrop">
+  <div class="modal modal-sm">
+    <div class="modal-head">
+      <h2>Adjust stock</h2>
+      <button class="modal-close" id="closeStockModal">&times;</button>
+    </div>
+    <form id="stockForm">
+      <input type="hidden" id="stockItemId" />
+      <p class="muted" id="stockItemLabel"></p>
+      <div class="field-grid two">
+        <div class="field">
+          <label for="stockChange">Change amount</label>
+          <input type="number" id="stockChange" placeholder="e.g. 20 or -3" required />
+        </div>
+        <div class="field">
+          <label for="stockReason">Reason</label>
+          <select id="stockReason">
+            <option value="purchase">New purchase (stock in)</option>
+            <option value="adjustment">Correction / adjustment</option>
+            <option value="return">Customer return</option>
+          </select>
+        </div>
+      </div>
+      <p class="hint" id="stockFormMsg"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="cancelStockForm">Cancel</button>
+        <button type="submit" class="btn btn-primary">Update stock</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<div class="modal-backdrop hidden" id="supplierModalBackdrop"><div class="modal"><div class="modal-head"><h2 id="supplierModalTitle">Add supplier</h2><button class="modal-close" id="closeSupplierModal">&times;</button></div><form id="supplierForm"><input type="hidden" id="supplierId" /><div class="field-grid two"><div class="field"><label>Name</label><input id="supName" required /></div><div class="field"><label>Contact person</label><input id="supContact" /></div><div class="field"><label>Phone</label><input id="supPhone" /></div><div class="field"><label>Email</label><input type="email" id="supEmail" /></div><div class="field"><label>GST number</label><input id="supGst" /></div><div class="field"><label>Address</label><input id="supAddress" /></div></div><p class="hint" id="supplierFormMsg"></p><div class="modal-actions"><button type="button" class="btn btn-ghost" id="cancelSupplierForm">Cancel</button><button class="btn btn-primary">Save supplier</button></div></form></div></div>
+
+<div class="modal-backdrop hidden" id="customerModalBackdrop"><div class="modal"><div class="modal-head"><h2 id="customerModalTitle">Add customer</h2><button class="modal-close" id="closeCustomerModal">&times;</button></div><form id="customerForm"><input type="hidden" id="customerId" /><div class="field-grid two"><div class="field"><label>Name</label><input id="custName" required /></div><div class="field"><label>Phone</label><input id="custPhone" /></div><div class="field"><label>Email</label><input type="email" id="custEmail" /></div><div class="field"><label>GST number</label><input id="custGst" /></div></div><div class="field"><label>Address</label><input id="custAddress" /></div><p class="hint" id="customerFormMsg"></p><div class="modal-actions"><button type="button" class="btn btn-ghost" id="cancelCustomerForm">Cancel</button><button class="btn btn-primary">Save customer</button></div></form></div></div>
+
+<div class="modal-backdrop hidden" id="billModalBackdrop"><div class="modal invoice-modal"><div class="modal-head no-print"><h2>Customer bill</h2><button class="modal-close" id="closeBillModal">&times;</button></div><div id="billPrintArea"></div><div class="modal-actions no-print"><button class="btn btn-ghost" id="closeBillBtn">Close</button><button class="btn btn-ghost" id="downloadBillPdfBtn">Download PDF</button><button class="btn btn-secondary" id="whatsappBillBtn">Send PDF Link on WhatsApp</button><button class="btn btn-primary" id="printBillBtn">Print bill</button></div></div></div>
+
+<div class="toast hidden" id="toast"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>

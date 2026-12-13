@@ -1,0 +1,3 @@
+const express=require('express');const router=express.Router();const db=require('../db/init');
+router.get('/',(req,res)=>res.json(db.prepare(`SELECT s.sale_id,s.invoice_no,COALESCE(c.name,s.customer_name) customer_name,COALESCE(c.phone,s.customer_phone) phone,s.balance_due,s.due_date,s.sale_date,CAST(julianday('now')-julianday(COALESCE(s.due_date,s.sale_date)) AS INTEGER) days_overdue FROM sales s LEFT JOIN customers c ON c.customer_id=s.customer_id WHERE s.balance_due>0.009 ORDER BY days_overdue DESC,balance_due DESC`).all()));
+module.exports=router;
